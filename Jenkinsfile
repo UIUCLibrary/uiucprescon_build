@@ -638,7 +638,7 @@ pipeline {
                                                             def image
                                                             retry(3){
                                                                 lock("${env.JOB_NAME} - ${env.NODE_NAME}"){
-                                                                    timeout(120){
+                                                                    timeout(time: 4, unit: 'HOURS') {
                                                                         def imageName = UUID.randomUUID().toString()
                                                                         try{
                                                                             image = docker.build(imageName, '-f ci/docker/windows/Dockerfile --label=purpose=ci --build-arg PIP_EXTRA_INDEX_URL --build-arg PIP_INDEX_URL --build-arg CONAN_CENTER_PROXY_V2_URL ' + (env.DEFAULT_DOCKER_DOTNET_SDK_BASE_IMAGE ? " --build-arg FROM_IMAGE=${env.DEFAULT_DOCKER_DOTNET_SDK_BASE_IMAGE} ": ' ') + '.')
