@@ -181,8 +181,8 @@ function InstallMSVC{
     } else {
         Get-ChildItem c:\
         Get-ChildItem ${Env:ProgramFiles(x86)}
-        Get-ChildItem ${VsInstallPath}
-        Get-ChildItem ${VsInstallPath}\Common7\Tools
+        Get-ChildItem ${VsInstallPath} -ErrorAction SilentlyContinue
+        Get-ChildItem ${VsInstallPath}\Common7\Tools -ErrorAction SilentlyContinue
         $message = "Installing Visual Studio Build Tools exited with code $($process.ExitCode)"
         Write-Host $message
         throw 'unable to continue'
@@ -242,27 +242,41 @@ function InstallMSVC{
     Write-Host "Cleaning up Package Cache - Done"
 
     Write-Host "Checking for active Windows Update processes..."
-
+    $logPath = "$env:windir\Logs\CBS\CBS.log"
+    $stream = [System.IO.File]::Open(
+        $logPath,
+        [System.IO.FileMode]::Open,
+        [System.IO.FileAccess]::Read,
+        [System.IO.FileShare]::ReadWrite
+    )
+    $reader = [System.IO.StreamReader]::new($stream)
     Get-WindowsUpdate
+    try{
+        $null = $stream.Seek(0, [System.IO.SeekOrigin]::End)
+        Get-Content -LiteralPath $logPath -Tail 5
 
-    # Check if any of these processes are actually running right now
-    $active = Get-Process -Name $updateProcesses -ErrorAction SilentlyContinue
+        # Check if any of these processes are actually running right now
+        $active = Get-Process -Name $updateProcesses -ErrorAction SilentlyContinue
 
-    if ($active) {
-        $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
-        Write-Host "Update in progress. Waiting for completion..."
+        if ($active) {
+            $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+            Write-Host "Update in progress. Waiting for completion..."
 
-        # Loop while the processes are still active
-        while (Get-Process -Name $updateProcesses -ErrorAction SilentlyContinue) {
-            Get-Process -Name $updateProcesses -ErrorAction SilentlyContinue
-            Write-Host "Updating..."
+            # Loop while the processes are still active
+            while (Get-Process -Name $updateProcesses -ErrorAction SilentlyContinue) {
+                Get-Process -Name $updateProcesses -ErrorAction SilentlyContinue | Format-Table -AutoSize
+                Write-Host -NoNewline -Object ($reader.ReadToEnd())
+                Write-Host "Still updating..."
+                Start-Sleep -Seconds 30
+            }
 
-            Start-Sleep -Seconds 30
+            Write-Host "Windows Update processes have finished."
+        } else {
+            Write-Host "No active Windows Update detected. Exiting script."
         }
-
-        Write-Host "Windows Update processes have finished."
-    } else {
-        Write-Host "No active Windows Update detected. Exiting script."
+        Write-Host -NoNewline -Object ($reader.ReadToEnd())
+    } finally {
+        $reader.Dispose()
     }
 
     # ======== Wait for Windows Update to finish ========
@@ -407,4 +421,3 @@ AddStartupScripts `
 Write-Host '*************************************************'
 Write-Host '* Finished installing Visual Studio Build Tools *'
 Write-Host '*************************************************'
-
