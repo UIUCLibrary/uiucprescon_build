@@ -135,7 +135,7 @@ def test_package_on_linux(Map options = [:]){
                 'UV_TOOL_DIR=/tmp/uvtools',
                 'UV_PYTHON_CACHE_DIR=/tmp/uvpython',
                 'UV_CACHE_DIR=/tmp/uvcache',
-                'UV_PYTHON_PREFERENCE=only-system'
+//                 'UV_PYTHON_PREFERENCE=only-system'
             ]){
                 def imageName = UUID.randomUUID().toString()
                 try{
@@ -509,7 +509,7 @@ pipeline {
                                 UV_PYTHON_CACHE_DIR='/tmp/uvpython'
                                 UV_CACHE_DIR='/tmp/uvcache'
                                 UV_PROJECT_ENVIRONMENT='./venv'
-                                UV_PYTHON_PREFERENCE='only-system'
+//                                 UV_PYTHON_PREFERENCE='only-system'
                             }
                             steps{
                                 script{
@@ -550,7 +550,7 @@ pipeline {
 
                                                             ]){
                                                                 try{
-                                                                    image.inside("--label=purpose=ci --label \"JOB_NAME=\$JOB_NAME\" --label \"absoluteUrl=${currentBuild.absoluteUrl}\" --label \"BUILD_NUMBER=${currentBuild.number}\" --mount source=python-tmp-uiucprescon_build,target=/tmp"){
+                                                                    image.inside("--label=purpose=ci --label \"JOB_NAME=\$JOB_NAME\" --label \"absoluteUrl=${currentBuild.absoluteUrl}\" --label \"BUILD_NUMBER=${currentBuild.number}\" --mount source=python-tmp-uiucprescon_build,target=/tmp --tmpfs /.local/share:exec"){
                                                                         sh(label: 'Installing required Python version if not already installed', script: "uv python find cpython-${version} --quiet 2>/dev/null || uv python install cpython-${version}")
                                                                         retry(3){
                                                                             try{
